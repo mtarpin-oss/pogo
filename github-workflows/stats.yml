@@ -1,0 +1,32 @@
+name: Stats LNH
+on:
+  schedule:
+    # Heures UTC : environ 23 h 30, 1 h 30 et 8 h 30 (heure de Toronto)
+    - cron: "37 4 * * *"
+    - cron: "37 6 * * *"
+    - cron: "37 13 * * *"
+  workflow_dispatch:
+    inputs:
+      from_day:
+        description: "Recompter à partir de cette date (AAAA-MM-JJ), facultatif"
+        required: false
+permissions:
+  contents: write
+concurrency: pogo-data
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: node scripts/update-stats.mjs
+        env:
+          FROM_DAY: ${{ github.event.inputs.from_day }}
+      - name: Enregistrer
+        run: |
+          git config user.name "pogo-bot"
+          git config user.email "pogo-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || (git commit -m "Stats LNH $(date -u +%F)" && git push)
